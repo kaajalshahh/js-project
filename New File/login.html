@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VaultAuth — Secure HTML &amp; Python JWT Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-deep: #070b14;
+        --bg-surface: rgba(15, 23, 42, 0.78);
+        --bg-elevated: rgba(30, 41, 59, 0.55);
+        --border: rgba(148, 163, 184, 0.16);
+        --border-focus: rgba(99, 102, 241, 0.75);
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent: #6366f1;
+        --accent-hover: #818cf8;
+        --accent-glow: rgba(99, 102, 241, 0.35);
+        --emerald: #10b981;
+        --emerald-soft: rgba(16, 185, 129, 0.14);
+        --amber: #f59e0b;
+        --danger: #f43f5e;
+        --danger-soft: rgba(244, 63, 94, 0.14);
+        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--bg-deep);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        position: relative;
+        overflow-x: hidden;
+        background-image:
+          radial-gradient(circle at 15% 18%, rgba(99, 102, 241, 0.18), transparent 42%),
+          radial-gradient(circle at 85% 82%, rgba(16, 185, 129, 0.14), transparent 45%),
+          linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      }
+
+      button, input { font-family: inherit; }
+      [hidden] { display: none !important; }
+
+      .shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 24px clamp(16px, 4vw, 48px) 48px;
+      }
+
+      .topbar {
+        max-width: 1040px;
+        width: 100%;
+        margin: 0 auto 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: linear-gradient(135deg, #6366f1, #10b981);
+        box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+      }
+
+      .brand-mark svg { width: 22px; height: 22px; }
+
+      .brand-name {
+        display: block;
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-sub {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(12px);
+      }
+
+      .status-pill .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+      }
+
+      .status-pill.active {
+        color: #a7f3d0;
+        border-color: rgba(16, 185, 129, 0.35);
+        background: var(--emerald-soft);
+      }
+
+      .status-pill.active .dot {
+        background: var(--emerald);
+        box-shadow: 0 0 10px var(--emerald);
+      }
+
+      .stage {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 1040px;
+        margin: 0 auto;
+      }
+
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        backdrop-filter: blur(18px);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      }
+
+      .loading-card {
+        padding: 40px 56px;
+        text-align: center;
+        color: var(--text-secondary);
+      }
+
+      .spinner {
+        width: 28px;
+        height: 28px;
+        margin: 0 auto 12px;
+        border-radius: 50%;
+        border: 2.5px solid rgba(148, 163, 184, 0.2);
+        border-top-color: var(--accent);
+        animation: spin 0.7s linear infinite;
+      }
+
+      .btn-spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        margin-right: 6px;
+        vertical-align: -2px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #fff;
+        animation: spin 0.7s linear infinite;
+      }
+
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .auth-card {
+        width: 100%;
+        max-width: 452px;
+        padding: 34px 32px 26px;
+      }
+
+      .auth-header h1 {
+        margin: 0 0 6px;
+        font-size: 1.55rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+
+      .auth-header p {
+        margin: 0 0 22px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--text-secondary);
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 4px;
+        border-radius: 12px;
+        background: rgba(2, 6, 23, 0.55);
+        border: 1px solid var(--border);
+        margin-bottom: 20px;
+      }
+
+      .tabs button {
+        border: 0;
+        background: transparent;
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 0.88rem;
+        padding: 9px 12px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .tabs button.active {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 6px 18px var(--accent-glow);
+      }
+
+      .alert {
+        padding: 11px 14px;
+        border-radius: 11px;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        margin-bottom: 16px;
+      }
+
+      .alert-error {
+        background: var(--danger-soft);
+        border: 1px solid rgba(244, 63, 94, 0.35);
+        color: #fecdd3;
+      }
+
+      .alert-success {
+        background: var(--emerald-soft);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #a7f3d0;
+      }
+
+      .alert-warning {
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        color: #fde68a;
+      }
+
+      .alert-warning a {
+        color: #fff;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      .field { margin-bottom: 16px; }
+
+      .field label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+      }
+
+      .field input {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.55);
+        color: var(--text-primary);
+        font-size: 0.94rem;
+        outline: none;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .field input::placeholder { color: var(--text-muted); }
+
+      .field input:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+      }
+
+      .password-wrap { position: relative; }
+      .password-wrap input { padding-right: 64px; }
+
+      .icon-btn {
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        transform: translateY(-50%);
+        border: 0;
+        background: rgba(148, 163, 184, 0.12);
+        color: var(--text-secondary);
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 5px 9px;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+
+      .icon-btn:hover {
+        color: var(--text-primary);
+        background: rgba(148, 163, 184, 0.22);
+      }
+
+      .strength {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .bars {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+      }
+
+      .bar {
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(148, 163, 184, 0.18);
+        transition: background 0.2s ease;
+      }
+
+      .bar.weak { background: var(--danger); }
+      .bar.fair { background: var(--amber); }
+      .bar.strong { background: var(--emerald); }
+
+      .strength-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        min-width: 44px;
+        text-align: right;
+      }
+
+      .rules {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+      }
+
+      .rules li {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(148, 163, 184, 0.08);
+        border: 1px solid rgba(148, 163, 184, 0.1);
+      }
+
+      .rules li.ok {
+        color: #6ee7b7;
+        background: var(--emerald-soft);
+        border-color: rgba(16, 185, 129, 0.3);
+      }
+
+      .btn {
+        border: 0;
+        border-radius: 11px;
+        padding: 12px 18px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .btn:active:not(:disabled) { transform: translateY(1px); }
+      .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+      .btn-primary {
+        width: 100%;
+        margin-top: 6px;
+        color: #fff;
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+        box-shadow: 0 10px 26px var(--accent-glow);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #818cf8, #6366f1);
+      }
+
+      .btn-secondary {
+        color: var(--text-primary);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        padding: 9px 16px;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        border-color: rgba(148, 163, 184, 0.4);
+      }
+
+      .btn-danger {
+        color: #fecdd3;
+        background: var(--danger-soft);
+        border: 1px solid rgba(244, 63, 94, 0.35);
+        padding: 9px 16px;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: rgba(244, 63, 94, 0.24);
+      }
+
+      .demo-box {
+        margin-top: 16px;
+        padding: 10px 13px;
+        border-radius: 11px;
+        background: rgba(2, 6, 23, 0.45);
+        border: 1px dashed rgba(148, 163, 184, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+
+      .demo-label {
+        display: block;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.82em;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: rgba(148, 163, 184, 0.12);
+        color: #e2e8f0;
+      }
+
+      .link-btn {
+        border: 0;
+        background: transparent;
+        color: var(--accent-hover);
+        font-weight: 600;
+        font-size: 0.8rem;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .link-btn:hover { text-decoration: underline; }
+
+      .security-strip {
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 7px;
+      }
+
+      .security-strip span {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        padding: 3px 9px;
+        border-radius: 99px;
+        background: rgba(148, 163, 184, 0.08);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      .dashboard {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .hero-card {
+        padding: 24px 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      .profile { display: flex; align-items: center; gap: 16px; }
+
+      .avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        font-size: 1.35rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #6366f1, #10b981);
+        color: #fff;
+      }
+
+      .profile-row { display: flex; align-items: center; gap: 10px; }
+
+      .profile h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+      }
+
+      .role-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 3px 9px;
+        border-radius: 99px;
+        color: #c7d2fe;
+        background: rgba(99, 102, 241, 0.2);
+        border: 1px solid rgba(99, 102, 241, 0.35);
+      }
+
+      .muted {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        margin: 4px 0 0;
+      }
+
+      .actions { display: flex; gap: 10px; }
+
+      .grid-two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 18px;
+      }
+
+      .panel { padding: 22px 24px; }
+
+      .panel h2 {
+        margin: 0 0 16px;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      .countdown-box {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: rgba(2, 6, 23, 0.5);
+        border: 1px solid var(--border);
+        margin-bottom: 16px;
+      }
+
+      .countdown-label { font-size: 0.82rem; color: var(--text-secondary); }
+
+      .countdown-value {
+        font-family: var(--font-mono);
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #6ee7b7;
+      }
+
+      .countdown-value.expiring { color: #fbbf24; }
+
+      .kv {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+
+      .kv > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.85rem;
+      }
+
+      .kv dt { color: var(--text-secondary); }
+      .kv dd { margin: 0; text-align: right; word-break: break-all; }
+
+      .controls-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .controls-list li {
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+      }
+
+      .check-dot {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #6ee7b7;
+        background: var(--emerald-soft);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+
+      .controls-list strong {
+        display: block;
+        font-size: 0.87rem;
+        color: var(--text-primary);
+      }
+
+      .controls-list li span:last-child {
+        display: block;
+        font-size: 0.79rem;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+
+      .table-wrap { overflow-x: auto; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th {
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      tbody tr:last-child td { border-bottom: 0; }
+
+      @media (max-width: 520px) {
+        .auth-card { padding: 26px 20px 22px; }
+        .hero-card { padding: 20px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2l7 4v6c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V6l7-4z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">VaultAuth</span>
+            <span class="brand-sub">HTML Frontend · Python JWT Backend</span>
+          </div>
+        </div>
+
+        <div id="status-pill" class="status-pill">
+          <span class="dot"></span>
+          <span id="status-text">Protected Endpoint Ready</span>
+        </div>
+      </header>
+
+      <main class="stage">
+        <!-- Loading view -->
+        <div id="loading-view" class="card loading-card">
+          <div class="spinner"></div>
+          <p>Checking secure session…</p>
+        </div>
+
+        <!-- Auth view -->
+        <section id="auth-view" class="card auth-card" aria-label="Authentication" hidden>
+          <div class="auth-header">
+            <h1 id="auth-title">Welcome back</h1>
+            <p id="auth-subtitle">
+              Sign in using HttpOnly JWT cookies, CSRF &amp; single-use nonce protection.
+            </p>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button id="tab-login" type="button" role="tab" class="active" aria-selected="true">
+              Sign In
+            </button>
+            <button id="tab-register" type="button" role="tab" aria-selected="false">
+              Register
+            </button>
+          </div>
+
+          <div id="auth-error" class="alert alert-error" role="alert" hidden></div>
+          <div id="auth-success" class="alert alert-success" role="status" hidden></div>
+
+          <!-- Login Form -->
+          <form id="login-form" novalidate>
+            <div class="field">
+              <label for="login-username">Username or Email</label>
+              <input
+                id="login-username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                placeholder="Enter your username"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="login-password">Password</label>
+              <div class="password-wrap">
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                />
+                <button id="toggle-login-pwd" type="button" class="icon-btn" aria-label="Show password">
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <button id="login-submit" type="submit" class="btn btn-primary">
+              Sign In Securely
+            </button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="register-form" novalidate hidden>
+            <div class="field">
+              <label for="reg-username">Username</label>
+              <input
+                id="reg-username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                placeholder="letters, numbers, _ . -"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="reg-email">Email</label>
+              <input
+                id="reg-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="reg-password">Password</label>
+              <div class="password-wrap">
+                <input
+                  id="reg-password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Create a strong password"
+                  required
+                />
+                <button id="toggle-reg-pwd" type="button" class="icon-btn" aria-label="Show password">
+                  Show
+                </button>
+              </div>
+              <div id="strength-wrap" hidden>
+                <div class="strength">
+                  <div class="bars">
+                    <span class="bar" data-bar="1"></span>
+                    <span class="bar" data-bar="2"></span>
+                    <span class="bar" data-bar="3"></span>
+                    <span class="bar" data-bar="4"></span>
+                    <span class="bar" data-bar="5"></span>
+                  </div>
+                  <span id="strength-label" class="strength-label"></span>
+                </div>
+                <ul class="rules">
+                  <li id="rule-length">6+ characters</li>
+                  <li id="rule-upper">Uppercase</li>
+                  <li id="rule-lower">Lowercase</li>
+                  <li id="rule-number">Number</li>
+                  <li id="rule-special">Symbol</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="reg-confirm">Confirm Password</label>
+              <input
+                id="reg-confirm"
+                name="confirm"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Re-enter password"
+                required
+              />
+            </div>
+
+            <button id="reg-submit" type="submit" class="btn btn-primary">
+              Create Account
+            </button>
+          </form>
+
+          <div class="security-strip">
+            <span>HS256 JWT</span>
+            <span>HttpOnly Cookie</span>
+            <span>CSRF + Nonce</span>
+            <span>bcrypt (12)</span>
+            <span>SQLite Storage</span>
+          </div>
+        </section>
+
+        <!-- Protected Dashboard View -->
+        <section id="dashboard-view" class="dashboard" aria-label="Authenticated Dashboard" hidden>
+          <div class="card hero-card">
+            <div class="profile">
+              <div id="dash-avatar" class="avatar">?</div>
+              <div>
+                <div class="profile-row">
+                  <h1 id="dash-username"></h1>
+                  <span id="dash-role" class="role-badge"></span>
+                </div>
+                <p id="dash-meta" class="muted"></p>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button id="rotate-btn" type="button" class="btn btn-secondary">Rotate JWT</button>
+              <button id="logout-btn" type="button" class="btn btn-danger">Sign Out</button>
+            </div>
+          </div>
+
+          <div id="dash-error" class="alert alert-error" role="alert" hidden></div>
+          <div id="dash-success" class="alert alert-success" role="status" hidden></div>
+
+          <div class="grid-two">
+            <div class="card panel">
+              <h2>Active JWT Session</h2>
+              <div class="countdown-box">
+                <span class="countdown-label">Access Token Expires In</span>
+                <span id="countdown-value" class="countdown-value">00:00</span>
+              </div>
+              <dl class="kv">
+                <div>
+                  <dt>Algorithm</dt>
+                  <dd><code id="sess-algo"></code></dd>
+                </div>
+                <div>
+                  <dt>Storage</dt>
+                  <dd id="sess-storage"></dd>
+                </div>
+                <div>
+                  <dt>Token ID (jti)</dt>
+                  <dd><code id="sess-jti"></code></dd>
+                </div>
+                <div>
+                  <dt>Issuer / Audience</dt>
+                  <dd><code id="sess-iss"></code> / <code id="sess-aud"></code></dd>
+                </div>
+                <div>
+                  <dt>Issued At</dt>
+                  <dd id="sess-iat"></dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="card panel">
+              <h2>Active Security Layers</h2>
+              <ul id="controls-list" class="controls-list"></ul>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <h2>Active Cookies</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cookie Name</th>
+                    <th>Security Flags</th>
+                    <th>JS Access</th>
+                  </tr>
+                </thead>
+                <tbody id="cookies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <h2>Recent Security Audit Log</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Client IP</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        const API_BASE =
+          window.location.protocol === 'file:' ||
+          ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+            window.location.port !== '5000')
+            ? 'http://127.0.0.1:5000'
+            : '';
+
+        const state = {
+          csrfToken: '',
+          nonce: '',
+          accessToken: '',
+          refreshToken: '',
+          countdownSeconds: 0,
+          timerId: null,
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function readCsrfCookie() {
+          const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+          return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        function effectiveCsrf() {
+          return readCsrfCookie() || state.csrfToken;
+        }
+
+        function showAlert(el, message) {
+          if (!message) {
+            el.hidden = true;
+            el.textContent = '';
+          } else {
+            el.textContent = message;
+            el.hidden = false;
+          }
+        }
+
+        function formatTime(iso) {
+          if (!iso) return '—';
+          const d = new Date(iso);
+          return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+        }
+
+        function formatCountdown(total) {
+          const s = Math.max(0, total);
+          const mins = Math.floor(s / 60);
+          const secs = s % 60;
+          return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function stopTimer() {
+          if (state.timerId !== null) {
+            clearInterval(state.timerId);
+            state.timerId = null;
+          }
+        }
+
+        function startTimer(seconds) {
+          stopTimer();
+          state.countdownSeconds = seconds;
+          const el = $('countdown-value');
+          const render = () => {
+            el.textContent = formatCountdown(state.countdownSeconds);
+            el.classList.toggle('expiring', state.countdownSeconds < 120);
+          };
+          render();
+          state.timerId = setInterval(() => {
+            if (state.countdownSeconds <= 1) {
+              state.countdownSeconds = 0;
+              render();
+              stopTimer();
+            } else {
+              state.countdownSeconds -= 1;
+              render();
+            }
+          }, 1000);
+        }
+
+        function setView(view) {
+          $('loading-view').hidden = view !== 'loading';
+          $('auth-view').hidden = view !== 'auth';
+          $('dashboard-view').hidden = view !== 'dashboard';
+
+          const pill = $('status-pill');
+          const statusText = $('status-text');
+          if (view === 'dashboard') {
+            pill.classList.add('active');
+            statusText.textContent = 'JWT Session Active';
+          } else {
+            pill.classList.remove('active');
+            statusText.textContent = 'Protected Endpoint Ready';
+          }
+        }
+
+        function switchMode(mode) {
+          const isLogin = mode === 'login';
+          $('tab-login').classList.toggle('active', isLogin);
+          $('tab-login').setAttribute('aria-selected', String(isLogin));
+          $('tab-register').classList.toggle('active', !isLogin);
+          $('tab-register').setAttribute('aria-selected', String(!isLogin));
+          $('login-form').hidden = !isLogin;
+          $('register-form').hidden = isLogin;
+          $('auth-title').textContent = isLogin ? 'Welcome back' : 'Create secure account';
+          $('auth-subtitle').textContent = isLogin
+            ? 'Sign in using HttpOnly JWT cookies, CSRF & single-use nonce protection.'
+            : 'Passwords are salted and hashed with bcrypt (cost factor 12) in SQLite.';
+          showAlert($('auth-error'), '');
+          showAlert($('auth-success'), '');
+        }
+
+        async function apiJson(url, options = {}) {
+          const headers = { ...(options.headers || {}) };
+          if (state.accessToken && !headers.Authorization) {
+            headers.Authorization = `Bearer ${state.accessToken}`;
+          }
+          const res = await fetch(`${API_BASE}${url}`, {
+            credentials: 'include',
+            ...options,
+            headers,
+          });
+          let data = {};
+          try {
+            data = await res.json();
+          } catch {}
+          if (data.csrfToken) state.csrfToken = data.csrfToken;
+          if (data.nonce) state.nonce = data.nonce;
+          if (data.accessToken) state.accessToken = data.accessToken;
+          if (data.refreshToken) state.refreshToken = data.refreshToken;
+          return { ok: res.ok, status: res.status, data };
+        }
+
+        async function ensureCsrfAndNonce() {
+          const { ok, data } = await apiJson('/api/auth/csrf');
+          if (!ok) throw new Error(data.error || 'Could not initialize security tokens.');
+        }
+
+        function getPasswordChecks(pwd) {
+          return {
+            length: pwd.length >= 6,
+            upper: /[A-Z]/.test(pwd),
+            lower: /[a-z]/.test(pwd),
+            number: /\d/.test(pwd),
+            special: /[^A-Za-z0-9]/.test(pwd),
+          };
+        }
+
+        function updateStrengthMeter() {
+          const pwd = $('reg-password').value;
+          const wrap = $('strength-wrap');
+          if (!pwd) {
+            wrap.hidden = true;
+            return;
+          }
+          wrap.hidden = false;
+          const c = getPasswordChecks(pwd);
+          const score = Object.values(c).filter(Boolean).length;
+
+          $('rule-length').classList.toggle('ok', c.length);
+          $('rule-upper').classList.toggle('ok', c.upper);
+          $('rule-lower').classList.toggle('ok', c.lower);
+          $('rule-number').classList.toggle('ok', c.number);
+          $('rule-special').classList.toggle('ok', c.special);
+
+          document.querySelectorAll('#strength-wrap .bar').forEach((bar) => {
+            const idx = Number(bar.dataset.bar);
+            bar.classList.remove('weak', 'fair', 'strong');
+            if (score >= idx) {
+              bar.classList.add(score <= 2 ? 'weak' : score < 5 ? 'fair' : 'strong');
+            }
+          });
+          $('strength-label').textContent = score <= 2 ? 'Weak' : score < 5 ? 'Fair' : 'Strong';
+        }
+
+        function renderDashboard(me, bannerText) {
+          const { user, session, auditLogs, securityControls } = me;
+          $('dash-avatar').textContent = user.username ? user.username.charAt(0).toUpperCase() : '?';
+          $('dash-username').textContent = user.username;
+          $('dash-role').textContent = user.role;
+          $('dash-meta').textContent = `${user.email} · Last login: ${formatTime(user.lastLoginAt)}`;
+
+          $('sess-algo').textContent = session.algorithm;
+          $('sess-storage').textContent = session.storage;
+          $('sess-jti').textContent = session.tokenId;
+          $('sess-iss').textContent = session.issuer;
+          $('sess-aud').textContent = session.audience;
+          $('sess-iat').textContent = formatTime(session.issuedAt);
+          startTimer(session.expiresInSeconds);
+
+          const controlsEl = $('controls-list');
+          controlsEl.innerHTML = '';
+          securityControls.forEach((ctrl) => {
+            const li = document.createElement('li');
+            const dot = document.createElement('span');
+            dot.className = 'check-dot';
+            dot.textContent = '✓';
+            const textWrap = document.createElement('div');
+            const strong = document.createElement('strong');
+            strong.textContent = ctrl.name;
+            const detail = document.createElement('span');
+            detail.textContent = ctrl.detail;
+            textWrap.append(strong, detail);
+            li.append(dot, textWrap);
+            controlsEl.appendChild(li);
+          });
+
+          const cookiesBody = $('cookies-tbody');
+          cookiesBody.innerHTML = '';
+          (session.cookies || []).forEach((ck) => {
+            const tr = document.createElement('tr');
+            const tdName = document.createElement('td');
+            const code = document.createElement('code');
+            code.textContent = ck.name;
+            tdName.appendChild(code);
+            const tdFlags = document.createElement('td');
+            tdFlags.textContent = ck.flags;
+            const tdAccess = document.createElement('td');
+            tdAccess.className = 'muted';
+            tdAccess.textContent = ck.hiddenFromJs ? 'Hidden (HttpOnly)' : 'Readable by JS';
+            tr.append(tdName, tdFlags, tdAccess);
+            cookiesBody.appendChild(tr);
+          });
+
+          const tbody = $('audit-tbody');
+          tbody.innerHTML = '';
+          if (!auditLogs.length) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 3;
+            td.className = 'muted';
+            td.textContent = 'No audit events recorded yet.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+          } else {
+            auditLogs.forEach((log) => {
+              const tr = document.createElement('tr');
+              const tdEvent = document.createElement('td');
+              const code = document.createElement('code');
+              code.textContent = log.event.replace(/_/g, ' ');
+              tdEvent.appendChild(code);
+              const tdIp = document.createElement('td');
+              tdIp.textContent = log.ip;
+              const tdTime = document.createElement('td');
+              tdTime.className = 'muted';
+              tdTime.textContent = formatTime(log.createdAt);
+              tr.append(tdEvent, tdIp, tdTime);
+              tbody.appendChild(tr);
+            });
+          }
+
+          showAlert($('dash-error'), '');
+          showAlert($('dash-success'), bannerText || '');
+          setView('dashboard');
+        }
+
+        async function loadDashboard(bannerText) {
+          const { ok, data } = await apiJson('/api/auth/me');
+          if (!ok) throw new Error(data.error || 'Session expired.');
+          renderDashboard(data, bannerText);
+        }
+
+        function setButtonBusy(btn, busy, idleText, busyText) {
+          btn.disabled = busy;
+          btn.innerHTML = busy ? `<span class="btn-spinner"></span>${busyText}` : idleText;
+        }
+
+        // Event bindings
+        $('tab-login').addEventListener('click', () => switchMode('login'));
+        $('tab-register').addEventListener('click', () => switchMode('register'));
+
+        $('toggle-login-pwd').addEventListener('click', (e) => {
+          const input = $('login-password');
+          const showing = input.type === 'text';
+          input.type = showing ? 'password' : 'text';
+          e.currentTarget.textContent = showing ? 'Show' : 'Hide';
+        });
+
+        $('toggle-reg-pwd').addEventListener('click', (e) => {
+          const pwd = $('reg-password');
+          const confirm = $('reg-confirm');
+          const showing = pwd.type === 'text';
+          pwd.type = showing ? 'password' : 'text';
+          confirm.type = showing ? 'password' : 'text';
+          e.currentTarget.textContent = showing ? 'Show' : 'Hide';
+        });
+
+        $('reg-password').addEventListener('input', updateStrengthMeter);
+
+        $('login-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          showAlert($('auth-error'), '');
+          showAlert($('auth-success'), '');
+
+          const username = $('login-username').value.trim();
+          const password = $('login-password').value;
+          if (!username || !password) {
+            showAlert($('auth-error'), 'Please enter both your username/email and password.');
+            return;
+          }
+
+          const btn = $('login-submit');
+          setButtonBusy(btn, true, 'Sign In Securely', 'Signing in…');
+          try {
+            if (!state.nonce || !effectiveCsrf()) await ensureCsrfAndNonce();
+            const { ok, data } = await apiJson('/api/auth/login', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': effectiveCsrf(),
+                'X-Request-Nonce': state.nonce,
+              },
+              body: JSON.stringify({ username, password }),
+            });
+            if (!ok) {
+              if (!data.nonce) await ensureCsrfAndNonce().catch(() => {});
+              showAlert($('auth-error'), data.error || 'Sign in failed.');
+              return;
+            }
+            $('login-password').value = '';
+            await loadDashboard('Signed in with HttpOnly JWT cookie.');
+          } catch (err) {
+            showAlert($('auth-error'), 'Network error. Is the Python server running?');
+          } finally {
+            setButtonBusy(btn, false, 'Sign In Securely', 'Signing in…');
+          }
+        });
+
+        $('register-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          showAlert($('auth-error'), '');
+          showAlert($('auth-success'), '');
+
+          const username = $('reg-username').value.trim();
+          const email = $('reg-email').value.trim();
+          const password = $('reg-password').value;
+          const confirm = $('reg-confirm').value;
+
+          if (!username || !email || !password) {
+            showAlert($('auth-error'), 'All fields are required.');
+            return;
+          }
+          if (password.length < 6) {
+            showAlert($('auth-error'), 'Password must be at least 6 characters long.');
+            return;
+          }
+          if (password !== confirm) {
+            showAlert($('auth-error'), 'Passwords do not match.');
+            return;
+          }
+
+          const btn = $('reg-submit');
+          setButtonBusy(btn, true, 'Create Account', 'Creating account…');
+          try {
+            if (!state.nonce || !effectiveCsrf()) await ensureCsrfAndNonce();
+            const { ok, data } = await apiJson('/api/auth/register', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': effectiveCsrf(),
+                'X-Request-Nonce': state.nonce,
+              },
+              body: JSON.stringify({ username, email, password }),
+            });
+            if (!ok) {
+              if (!data.nonce) await ensureCsrfAndNonce().catch(() => {});
+              showAlert($('auth-error'), data.error || 'Could not create account.');
+              return;
+            }
+            $('reg-password').value = '';
+            $('reg-confirm').value = '';
+            updateStrengthMeter();
+            await loadDashboard('Account created and secured with JWT.');
+          } catch (err) {
+            showAlert($('auth-error'), 'Network error. Is the Python server running?');
+          } finally {
+            setButtonBusy(btn, false, 'Create Account', 'Creating account…');
+          }
+        });
+
+        $('rotate-btn').addEventListener('click', async () => {
+          const btn = $('rotate-btn');
+          setButtonBusy(btn, true, 'Rotate JWT', 'Rotating…');
+          showAlert($('dash-error'), '');
+          try {
+            const { ok, data } = await apiJson('/api/auth/refresh', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': effectiveCsrf(),
+              },
+              body: JSON.stringify(state.refreshToken ? { refreshToken: state.refreshToken } : {}),
+            });
+            if (!ok) {
+              stopTimer();
+              setView('auth');
+              switchMode('login');
+              showAlert($('auth-error'), data.error || 'Session expired. Please sign in again.');
+              return;
+            }
+            await loadDashboard('JWT access & refresh tokens rotated securely.');
+          } catch {
+            showAlert($('dash-error'), 'Could not rotate token.');
+          } finally {
+            setButtonBusy(btn, false, 'Rotate JWT', 'Rotating…');
+          }
+        });
+
+        $('logout-btn').addEventListener('click', async () => {
+          const btn = $('logout-btn');
+          btn.disabled = true;
+          try {
+            await apiJson('/api/auth/logout', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': effectiveCsrf(),
+              },
+              body: JSON.stringify(state.refreshToken ? { refreshToken: state.refreshToken } : {}),
+            });
+          } catch {}
+          state.accessToken = '';
+          state.refreshToken = '';
+          stopTimer();
+          setView('auth');
+          switchMode('login');
+          showAlert($('auth-success'), 'You have been signed out and your cookies were cleared.');
+          btn.disabled = false;
+        });
+
+        // Boot
+        (async () => {
+          try {
+            await ensureCsrfAndNonce();
+            await loadDashboard('');
+          } catch {
+            setView('auth');
+          }
+        })();
+      })();
+    </script>
+  </body>
+</html>
