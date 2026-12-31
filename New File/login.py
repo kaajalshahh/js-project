@@ -41,8 +41,9 @@ from flask import Flask, Response, jsonify, make_response, request, send_from_di
 # Paths & Configuration
 # ---------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "users.db"
-SECRET_KEY_PATH = BASE_DIR / ".secret_key"
+DATA_DIR = Path("/tmp") if os.environ.get("VERCEL") else BASE_DIR
+DB_PATH = DATA_DIR / "users.db"
+SECRET_KEY_PATH = DATA_DIR / ".secret_key"
 LOGIN_HTML_PATH = BASE_DIR / "login.html"
 
 JWT_ISSUER = "secure-auth-app"
@@ -193,7 +194,7 @@ def init_db() -> None:
 
         # Ensure primary user `kajalshah` / `123456` exists (bcrypt hashed)
         existing = conn.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(?)", ("kajalshah",)).fetchone()
-        if not existing:
+        if not existing and not os.environ.get("VERCEL"):
             conn.execute(
                 """
                 INSERT INTO users (username, email, password_hash, role, created_at)
@@ -201,7 +202,7 @@ def init_db() -> None:
                 """,
                 ("kajalshah", "kajalshah@example.com", hash_password("123456"), "user", utc_now_iso()),
             )
-        else:
+        elif existing:
             # Keep account unlocked on startup
             conn.execute(
                 "UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?",
